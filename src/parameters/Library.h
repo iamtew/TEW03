@@ -218,7 +218,7 @@ inline std::string writeBankXml (
         for (int p = 0; p < Sequencer::patternsPerBank; ++p)
         {
             const int len = lens != nullptr
-                ? Sequencer::clampLength (lens[b][p], true)
+                ? Sequencer::clampLength (lens[b][p], Sequencer::maxSteps)
                 : Sequencer::numSteps;
             char pat[64];
             std::snprintf (pat, sizeof (pat), "  <PAT b=\"%d\" p=\"%d\" len=\"%d\"/>\n", b, p, len);
@@ -283,7 +283,7 @@ inline bool readBankXml (
             if (bi < 0 || bi >= Sequencer::numBanks
                 || pi < 0 || pi >= Sequencer::patternsPerBank)
                 continue;
-            lens[bi][pi] = Sequencer::clampLength (std::atoi (len.c_str()), true);
+            lens[bi][pi] = Sequencer::clampLength (std::atoi (len.c_str()), Sequencer::maxSteps);
         }
     }
 

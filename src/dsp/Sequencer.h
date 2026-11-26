@@ -139,16 +139,16 @@ struct Sequencer
         return n == 32 || n == 8 || n == 4 ? n : 16;
     }
 
-    static int clampLength (int n, bool doubled)
+    static int clampLength (int n, int grid)
     {
-        const int max = doubled ? maxSteps : numSteps;
+        const int max = clampGrid (grid);
         return n < 1 ? 1 : (n > max ? max : n);
     }
 
     // Acid-biased random fill. Notes stay in key/scale, MIDI 24-60. Tail past `length` is rests.
     static void fillRandom (Step out[maxSteps], int length, int keyPc, bool minor, uint32_t seed)
     {
-        const int len = clampLength (length, length > numSteps);
+        const int len = clampLength (length, length > numSteps ? maxSteps : numSteps);
         keyPc = ((keyPc % 12) + 12) % 12;
 
         int pool[40];
@@ -304,26 +304,26 @@ struct Sequencer
         setLength (lengthSteps.load (std::memory_order_relaxed));
     }
 
-    // Loop length only. Clamped to the current grid (1–16, or 1–32 when 32nds).
+    // Loop length only. Clamped to the current grid (1–32 / 16 / 8 / 4).
     void setLength (int n)
     {
-        const int len = clampLength (n, gridNote.load (std::memory_order_relaxed) == 32);
+        const int len = clampLength (n, gridNote.load (std::memory_order_relaxed));
         lengthSteps.store (len, std::memory_order_relaxed);
         if (step >= len)
             step %= len;
     }
 
-    // 16→32: each cell becomes two 32nds of the same note (tied). 32→16: take the pair.
-    // Last step doubles or halves with the grid. 8 and 4 keep 16 columns.
+    // Split or merge cells so one column is one note of the target grid.
+    // Refine: copy each cell k times and tie all but the last. Coarsen: take the
+    // first of each group; slide/super-slide from the last. Last step scales with k.
     void reshapeTo (int n)
     {
-        const bool want32 = n >= maxSteps;
+        const int want = clampGrid (n);
         int haveGrid = gridNote.load (std::memory_order_relaxed);
-        const bool have32 = haveGrid == 32;
-        if (want32 == have32)
+        const int have = clampGrid (haveGrid);
+        if (want == have)
             return;
-        const int next = want32 ? 32 : 16;
-        if (! gridNote.compare_exchange_strong (haveGrid, next, std::memory_order_relaxed))
+        if (! gridNote.compare_exchange_strong (haveGrid, want, std::memory_order_relaxed))
             return;
 
         const int oldLen = lengthSteps.load (std::memory_order_relaxed);
@@ -333,36 +333,42 @@ struct Sequencer
             cur[i] = unpack (packed[i].load (std::memory_order_relaxed));
 
         Step out[maxSteps];
-        if (want32)
+        for (int i = 0; i < maxSteps; ++i)
+            out[i] = { -1, false, false, false };
+
+        int newLen;
+        if (want > have)
         {
-            for (int i = 0; i < numSteps; ++i)
+            const int k = want / have;
+            for (int i = 0; i < have; ++i)
             {
-                out[2 * i] = cur[i];
-                out[2 * i + 1] = cur[i];
-                if (out[2 * i].note >= 0)
-                    out[2 * i].slide = true;
+                for (int j = 0; j < k; ++j)
+                    out[i * k + j] = cur[i];
+                if (out[i * k].note >= 0)
+                    for (int j = 0; j < k - 1; ++j)
+                        out[i * k + j].slide = true;
             }
+            newLen = clampLength (oldLen * k, want);
         }
         else
         {
-            for (int i = 0; i < numSteps; ++i)
+            const int k = have / want;
+            for (int i = 0; i < want; ++i)
             {
-                out[i] = cur[2 * i];
+                out[i] = cur[i * k];
                 if (out[i].note >= 0)
                 {
-                    out[i].slide = cur[2 * i + 1].slide;
-                    out[i].superSlide = cur[2 * i + 1].superSlide;
+                    const Step last = cur[i * k + k - 1];
+                    out[i].slide = last.slide;
+                    out[i].superSlide = last.superSlide;
                     if (out[i].superSlide)
                         out[i].slide = true;
                 }
             }
-            for (int i = numSteps; i < maxSteps; ++i)
-                out[i] = { -1, false, false, false };
+            newLen = clampLength ((oldLen + k - 1) / k, want);
         }
 
         loadAll (out);
-        const int newLen = want32 ? clampLength (oldLen * 2, true)
-                                  : clampLength ((oldLen + 1) / 2, false);
         lengthSteps.store (newLen, std::memory_order_relaxed);
         if (step >= newLen)
             step %= newLen;

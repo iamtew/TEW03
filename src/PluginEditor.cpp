@@ -259,7 +259,7 @@ struct RollGeom
 
 int gridSteps (TEW03AudioProcessor& proc)
 {
-    return proc.seqNoteLen() == 32 ? tew::Sequencer::maxSteps : tew::Sequencer::numSteps;
+    return proc.seqNoteLen();
 }
 
 RollGeom makeGeom (juce::Rectangle<int> bounds, int rows, int cols)
@@ -1979,7 +1979,7 @@ TEW03AudioProcessorEditor::TEW03AudioProcessorEditor (TEW03AudioProcessor& p)
     noteLenBox.addItem ("4", 4);
     noteLenBox.setColour (juce::ComboBox::textColourId, kCream);
     noteLenBox.setColour (juce::ComboBox::arrowColourId, kCream);
-    noteLenBox.setTooltip ("Note length. 32 is the old 2x split. 8 and 4 hold the gate longer.");
+    noteLenBox.setTooltip ("Note length. 32 splits to 32 columns. 8 and 4 merge to 8 or 4 columns.");
     content.addAndMakeVisible (noteLenBox);
     noteLenAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (
         proc.apvts, ParamID::seqNoteLen, noteLenBox);

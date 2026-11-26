@@ -262,6 +262,38 @@ int main()
     assert (split.getStep (1).note == 40);
     assert (! split.getStep (1).slide);
 
+    Sequencer split8;
+    split8.prepare (44100.0);
+    split8.loadAll (steps);
+    split8.reshapeTo (8);
+    assert (split8.length() == 8);
+    assert (split8.getStep (0).note == 36);
+    assert (! split8.getStep (0).slide);
+    assert (split8.getStep (1).note < 0);
+    assert (split8.getStep (8).note < 0);
+    split8.reshapeTo (Sequencer::numSteps);
+    assert (split8.length() == Sequencer::numSteps);
+    assert (split8.getStep (0).note == 36);
+    assert (split8.getStep (0).slide);
+    assert (split8.getStep (1).note == 36);
+    assert (! split8.getStep (1).slide);
+
+    Sequencer split4;
+    split4.prepare (44100.0);
+    split4.loadAll (steps);
+    split4.reshapeTo (4);
+    assert (split4.length() == 4);
+    assert (split4.getStep (0).note == 36);
+    assert (split4.getStep (1).note < 0);
+
+    Sequencer eightToFour;
+    eightToFour.prepare (44100.0);
+    eightToFour.loadAll (steps);
+    eightToFour.reshapeTo (8);
+    eightToFour.reshapeTo (4);
+    assert (eightToFour.length() == 4);
+    assert (eightToFour.getStep (0).note == 36);
+
     Sequencer wrap32;
     wrap32.prepare (44100.0);
     wrap32.loadAll (steps);

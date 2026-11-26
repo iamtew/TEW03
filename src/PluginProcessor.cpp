@@ -272,7 +272,7 @@ void TEW03AudioProcessor::loadLiveFromSlot()
     sequencer.loadPacked (slotPacked (bank, pat));
     sequencer.setGrid (grid);
     const int len = tew::Sequencer::clampLength (
-        patternLen[bank][pat].load (std::memory_order_relaxed), grid == 32);
+        patternLen[bank][pat].load (std::memory_order_relaxed), grid);
     patternLen[bank][pat].store (len, std::memory_order_relaxed);
     sequencer.setLength (len);
 }
@@ -829,7 +829,8 @@ void TEW03AudioProcessor::loadBanksFromState()
             }
 
             const int len = tew::Sequencer::clampLength (
-                (int) patTree.getProperty (kLength, tew::Sequencer::numSteps), true);
+                (int) patTree.getProperty (kLength, tew::Sequencer::numSteps),
+                tew::Sequencer::maxSteps);
             patternLen[b][p].store (len, std::memory_order_relaxed);
             if (! patTree.hasProperty (kLength))
                 patTree.setProperty (kLength, tew::Sequencer::numSteps, nullptr);
@@ -1019,7 +1020,7 @@ void TEW03AudioProcessor::randomizeCurrentPattern()
 void TEW03AudioProcessor::syncSeqLength()
 {
     const int grid = seqNoteLen();
-    sequencer.reshapeTo (grid == 32 ? tew::Sequencer::maxSteps : tew::Sequencer::numSteps);
+    sequencer.reshapeTo (grid);
     sequencer.setGrid (grid);
     storeLiveToSlot();
     const int bank = currentBank();
@@ -1100,12 +1101,12 @@ void TEW03AudioProcessor::applyBankSteps (const tew::Sequencer::Step src[tew::Se
                                                                       [tew::Sequencer::maxSteps],
                                          const int srcLen[tew::Sequencer::numBanks][tew::Sequencer::patternsPerBank])
 {
-    const bool doubled = seqNoteLen() == 32;
+    const int grid = seqNoteLen();
     for (int b = 0; b < tew::Sequencer::numBanks; ++b)
         for (int p = 0; p < tew::Sequencer::patternsPerBank; ++p)
         {
             const int len = tew::Sequencer::clampLength (
-                srcLen != nullptr ? srcLen[b][p] : tew::Sequencer::numSteps, doubled);
+                srcLen != nullptr ? srcLen[b][p] : tew::Sequencer::numSteps, grid);
             patternLen[b][p].store (len, std::memory_order_relaxed);
             for (int i = 0; i < tew::Sequencer::maxSteps; ++i)
                 patterns[b][p][i].store (tew::Sequencer::pack (src[b][p][i]), std::memory_order_relaxed);
