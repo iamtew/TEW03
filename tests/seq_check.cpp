@@ -551,31 +551,48 @@ int main()
     assert (tew::newestNewerTag ({ "v0.0.4", "v0.0.3" }, "0.0.4").empty());
 
     assert (tew::factoryPatchCount == 40);
+    assert (tew::factoryLegacyNameCount == tew::factoryPatchCount);
     for (int i = 0; i < tew::factoryFxParamCount; ++i)
         assert (tew::factoryFxParams[i].id != nullptr);
+    assert (std::strcmp (tew::factoryCanonicalName ("01 Squelch"), "Squelch") == 0);
+    assert (std::strcmp (tew::factoryCanonicalName ("31 Phaser Diet"), "Thin Lead") == 0);
+    assert (std::strcmp (tew::factoryCanonicalName ("Squelch"), "Squelch") == 0);
+    assert (std::strcmp (tew::factoryCanonicalName ("My Patch"), "My Patch") == 0);
+    assert (std::strcmp (tew::factoryCategoryForName ("01 Squelch"), "Acid") == 0);
 
     {
         const char* names[tew::factoryPatchCount];
+        for (int i = 0; i < tew::factoryPatchCount; ++i)
+            names[i] = tew::factoryPatches[i].name;
+        for (int i = 0; i < tew::factoryPatchCount; ++i)
+            for (int j = i + 1; j < tew::factoryPatchCount; ++j)
+                if (std::strcmp (names[j], names[i]) < 0)
+                {
+                    const char* tmp = names[i];
+                    names[i] = names[j];
+                    names[j] = tmp;
+                }
         const char* firstAcid = nullptr;
         const char* lastAcid = nullptr;
         for (int i = 0; i < tew::factoryPatchCount; ++i)
         {
-            names[i] = tew::factoryPatches[i].name;
-            if (std::strcmp (tew::factoryPatches[i].category, "Acid") == 0)
+            if (std::strcmp (tew::factoryCategoryForName (names[i]), "Acid") == 0)
             {
                 if (firstAcid == nullptr)
                     firstAcid = names[i];
                 lastAcid = names[i];
             }
         }
-        assert (std::strcmp (names[tew::stepPatchInCategory ("01 Squelch", names, tew::factoryPatchCount, 1)],
-                             "03 Rubber") == 0);
+        assert (std::strcmp (firstAcid, "Acid Choir") == 0);
+        assert (std::strcmp (lastAcid, "Tick Loop") == 0);
+        assert (std::strcmp (names[tew::stepPatchInCategory ("Squelch", names, tew::factoryPatchCount, 1)],
+                             "Tick Loop") == 0);
         assert (std::strcmp (names[tew::stepPatchInCategory (lastAcid, names, tew::factoryPatchCount, 1)],
                              firstAcid) == 0);
         assert (std::strcmp (names[tew::stepPatchInCategory (firstAcid, names, tew::factoryPatchCount, -1)],
                              lastAcid) == 0);
-        const char* trio[] = { "01 Squelch", "02 Scream", "03 Rubber" };
-        assert (tew::stepPatchInCategory ("02 Scream", trio, 3, 1) == 1);
+        const char* trio[] = { "Squelch", "Scream", "Rubber" };
+        assert (tew::stepPatchInCategory ("Scream", trio, 3, 1) == 1);
         assert (tew::stepPatchInCategory ("Init Patch", names, tew::factoryPatchCount, 1) == 0);
         assert (tew::stepPatchInCategory ("Init Patch", names, tew::factoryPatchCount, -1)
                 == tew::factoryPatchCount - 1);
@@ -585,8 +602,10 @@ int main()
     {
         const auto& v = tew::factoryPatches[i];
         assert (v.name != nullptr && v.name[0] != 0);
+        assert (v.name[0] < '0' || v.name[0] > '9');
         assert (v.category != nullptr && v.category[0] != 0);
-        assert (v.fxMask == 0 || v.fxOrder != nullptr);
+        assert (v.fxMask != 0 && v.fxOrder != nullptr);
+        assert (v.filterType == 0.f || v.filterType == 1.f || v.filterType == 2.f);
         assert (v.cutoff >= 20.f && v.cutoff <= 8000.f);
         assert (v.resonance >= 0.f && v.resonance <= 1.f);
         assert (v.envMod >= 0.f && v.envMod <= 1.f);
@@ -615,6 +634,7 @@ int main()
             return -1.f;
         };
         assert (std::abs (find ("cutoff") - v.cutoff) < 1e-3f);
+        assert (std::abs (find ("filterType") - v.filterType) < 1e-4f);
         assert (std::abs (find ("waveform") - v.waveform) < 1e-4f);
         assert (std::abs (find ("seqGate") - v.gate) < 1e-4f);
         assert (std::abs (find ("seqSwing") - v.swing) < 1e-4f);
