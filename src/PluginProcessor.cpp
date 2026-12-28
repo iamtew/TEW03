@@ -466,8 +466,7 @@ void TEW03AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         fx.process (buffer, bpm, apvts, fxOrder.load (std::memory_order_relaxed), lfoPeek);
         tew::readEqBands (apvts, true, bands);
         postEq.process (buffer, tew::eqEnabled (apvts, true), bands);
-        // Soft knee above 0.7 so Dist + Comp can stay loud without digital overs.
-        // Quiet samples pass unchanged.
+        // Catch overs only. Voice tanh stays inside ±1, so clean patches pass.
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         {
             auto* s = buffer.getWritePointer (ch);
@@ -475,9 +474,9 @@ void TEW03AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             {
                 const float x = s[i];
                 const float a = std::abs (x);
-                if (a <= 0.7f)
+                if (a <= 1.f)
                     continue;
-                const float knee = 0.7f + 0.3f * std::tanh ((a - 0.7f) / 0.3f);
+                const float knee = 1.f + 0.05f * std::tanh ((a - 1.f) / 0.05f);
                 s[i] = x < 0.f ? -knee : knee;
             }
         }
