@@ -3,6 +3,7 @@
 #include "midi/MidiHandler.h"
 #include "parameters/FactoryPatches.h"
 
+#include <cmath>
 #include <cstring>
 
 static_assert (tew::destCount == ParamID::destCount);
@@ -465,6 +466,21 @@ void TEW03AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         fx.process (buffer, bpm, apvts, fxOrder.load (std::memory_order_relaxed), lfoPeek);
         tew::readEqBands (apvts, true, bands);
         postEq.process (buffer, tew::eqEnabled (apvts, true), bands);
+        // Soft knee above 0.7 so Dist + Comp can stay loud without digital overs.
+        // Quiet samples pass unchanged.
+        for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+        {
+            auto* s = buffer.getWritePointer (ch);
+            for (int i = 0; i < buffer.getNumSamples(); ++i)
+            {
+                const float x = s[i];
+                const float a = std::abs (x);
+                if (a <= 0.7f)
+                    continue;
+                const float knee = 0.7f + 0.3f * std::tanh ((a - 0.7f) / 0.3f);
+                s[i] = x < 0.f ? -knee : knee;
+            }
+        }
         eqScope.push (buffer);
         outMeter.push (buffer);
     };

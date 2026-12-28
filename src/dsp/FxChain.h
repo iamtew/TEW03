@@ -278,7 +278,7 @@ private:
             scratch.copyFrom (ch, 0, buffer, ch, 0, buffer.getNumSamples());
         if (drive > 0.001f)
         {
-            const float amt = 1.f + drive * 8.f;
+            const float amt = 1.f + drive * 14.f;
             for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
             {
                 auto* s = buffer.getWritePointer (ch);
