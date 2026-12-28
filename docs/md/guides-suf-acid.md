@@ -1,4 +1,4 @@
-# SUF Acid (Stay Up Forever Acid)
+# Stay Up Forever style acid
 
 Hard London acid techno. Chris Liberator, Sterling Moss, the Stay Up Forever label. Fast, loud, distorted, resonant 303 that sits in the mix and shouts. Less liquid squelch, more scream.
 
