@@ -12,7 +12,7 @@ Keep the notes in the lower-middle of the roll. The distortion and the 1–3 kHz
 
 ## Voice
 
-Start from a Dirty factory patch if you want a head start: **02 Scream**, **33 Mean Street**, or **40 Factory Floor**. They are nearby sounds, not genre presets. Then push toward this:
+Start from a Dirty factory patch if you want a head start: **Scream**, **Mean Street**, or **Factory Floor**. They are nearby sounds, not genre presets. Then push toward this:
 
 - **Type** — Diode (default) for the mean peak. Moog if you want the same line a bit rounder. SVF is 2-pole and tighter; use it only if the line should sit smaller.
 - **Cutoff** — low-mid, roughly 160–350 Hz, so **Env Mod** and **Accent** have somewhere to travel.

@@ -12,7 +12,7 @@ Saw or square. Fewer steps filled. Rests are part of the pattern. Accent sparing
 
 ## Voice
 
-Nearby factory starts: **34 Soft Acid**, **03 Rubber**, **26 Silverline**. Then:
+Nearby factory starts: **Soft Acid**, **Rubber**, **Silverline**. Then:
 
 - **Type** — SVF for a tighter 2-pole low-pass. Diode if you still want a bit of the old peak. Moog sits in between.
 - **Cutoff** — around 300–800 Hz, or higher if the line should speak more than growl.

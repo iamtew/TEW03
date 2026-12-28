@@ -6,13 +6,13 @@ If you want more drive, go to [Hard Acid](guides-hard-acid.md). If you want the 
 
 ## The line
 
-Saw is the usual start. **Waveform** off. Square (**03 Rubber**, **23 Rubberband**) is fine if you want a hollower 303. Write fewer notes than a techno roll. Leave holes. Slide is the point: click **S** so the pitch ramps into the next step. Accent the notes that should jump out of the filter, not every other step.
+Saw is the usual start. **Waveform** off. Square (**Rubber**, **Rubberband**) is fine if you want a hollower 303. Write fewer notes than a techno roll. Leave holes. Slide is the point: click **S** so the pitch ramps into the next step. Accent the notes that should jump out of the filter, not every other step.
 
 **Cutoff** and **Resonance** should move while the pattern runs. A frozen classic line is just a bass.
 
 ## Voice
 
-Nearby factory starts: **01 Squelch**, **09 Slide**, **11 Acid Rain**, **34 Soft Acid**. Then:
+Nearby factory starts: **Squelch**, **Slide**, **Acid Rain**, **Soft Acid**. Then:
 
 - **Type** — Diode. That is the squelch. Moog is softer if Diode is too sharp. SVF is tighter than this style usually wants.
 - **Cutoff** — around 240–420 Hz, low enough that the envelope can open it.
@@ -28,7 +28,7 @@ Leave Distortion off, or keep it almost dry. The classic sound is the filter.
 
 ## Effects
 
-Delay is the one effect this style actually wants. **01 Squelch** already has it: **Sync** on, **Division** 1/8, **Mix** around 30%, some Feedback. Ping-pong is optional.
+Delay is the one effect this style actually wants. **Squelch** already has it: **Sync** on, **Division** 1/8, **Mix** around 30%, some Feedback. Ping-pong is optional.
 
 Compressor only if the line is jumping out of the mix. EQ: small cuts in the mud, leave the 1–3 kHz alone unless the peak is harsh. Skip the FX Filter unless you want a second, slower sweep on top of the main one.
 

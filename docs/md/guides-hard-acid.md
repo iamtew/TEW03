@@ -12,7 +12,7 @@ Tempo lives in techno country more often than house. The plugin default is 130 B
 
 ## Voice
 
-Nearby factory starts: **18 Acid Fang**, **05 Bite**, **15 Grit Saw**. Then:
+Nearby factory starts: **Acid Fang**, **Bite**, **Grit Saw**. Then:
 
 - **Type** — Diode. Moog if the peak is too rude. SVF only if you need the line thinner.
 - **Cutoff** — around 220–400 Hz.
