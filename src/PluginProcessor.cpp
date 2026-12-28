@@ -32,6 +32,7 @@ const juce::Identifier kPt { "PT" };
 const juce::Identifier kX { "x" };
 const juce::Identifier kY { "y" };
 const juce::Identifier kFxOrder { "FX_ORDER" };
+const juce::Identifier kFxOrderVer { "FX_ORDER_VER" };
 const juce::Identifier kPatchCat { "PATCH_CAT" };
 constexpr const char* kInitPatch = "Init Patch";
 constexpr const char* kInitBank = "Init Bank";
@@ -701,6 +702,7 @@ void TEW03AudioProcessor::publishFxOrder (const int* types, int n)
     char str[32];
     tew::formatFxOrder (packed, str, (int) sizeof (str));
     apvts.state.setProperty (kFxOrder, juce::String (str), nullptr);
+    apvts.state.setProperty (kFxOrderVer, ParamID::fxOrderVer, nullptr);
 }
 
 void TEW03AudioProcessor::writeFxOrderToState()
@@ -708,13 +710,15 @@ void TEW03AudioProcessor::writeFxOrderToState()
     char buf[32];
     tew::formatFxOrder (fxOrder.load (std::memory_order_relaxed), buf, (int) sizeof (buf));
     apvts.state.setProperty (kFxOrder, juce::String (buf), nullptr);
+    apvts.state.setProperty (kFxOrderVer, ParamID::fxOrderVer, nullptr);
 }
 
 void TEW03AudioProcessor::loadFxOrderFromState()
 {
     const auto s = apvts.state.getProperty (kFxOrder, "").toString();
+    const int ver = (int) apvts.state.getProperty (kFxOrderVer, 1);
     int types[tew::fxCount];
-    int n = tew::parseFxOrder (s.toRawUTF8(), types);
+    int n = tew::parseLoadedFxOrder (s.toRawUTF8(), ver, types);
     n = tew::completeFxOrder (types, n);
     fxOrder.store (tew::packFxOrder (types, n), std::memory_order_relaxed);
 }
@@ -1211,6 +1215,7 @@ bool TEW03AudioProcessor::loadPatchFile (const juce::File& src, const juce::Stri
     for (int i = 0; i < tew::numLfos; ++i)
         setLfoShape (i, shapes[i]);
     int types[tew::fxCount];
+    // readPatchXml already remaps v1 order strings to the dense v2 digits.
     const int n = tew::parseFxOrder (fxOrd.c_str(), types);
     publishFxOrder (types, n);
     apvts.state.setProperty (kPatchName, shownName, nullptr);

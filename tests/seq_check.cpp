@@ -420,28 +420,47 @@ int main()
     assert (lfoLoaded[0].presetIndex() == 0);
     assert (lfoLoaded[1].presetIndex() == 2);
 
-    int orderIn[] = { 3, 0, 8 };
+    int orderIn[] = { 0, 1, 2 };
     const auto packed = tew::packFxOrder (orderIn, 3);
     int orderOut[tew::fxCount];
     assert (tew::unpackFxOrder (packed, orderOut) == 3);
-    assert (orderOut[0] == 3 && orderOut[1] == 0 && orderOut[2] == 8);
+    assert (orderOut[0] == 0 && orderOut[1] == 1 && orderOut[2] == 2);
     char orderBuf[32];
     tew::formatFxOrder (packed, orderBuf, 32);
     const auto fxXml = tew::writePatchXml (withLfo, shapes, orderBuf);
-    assert (fxXml.find ("<FX order=\"3,0,8\"") != std::string::npos);
+    assert (fxXml.find ("<FX order=\"0,1,2\"") != std::string::npos);
+    assert (fxXml.find ("v=\"2\"") != std::string::npos);
     std::string fxOrd;
     tew::LfoShape fxShapes[tew::numLfos];
     std::vector<tew::PatchParam> fxParams;
     assert (tew::readPatchXml (fxXml, fxParams, fxShapes, &fxOrd));
     int parsed[tew::fxCount];
     assert (tew::parseFxOrder (fxOrd.c_str(), parsed) == 3);
-    assert (parsed[0] == 3 && parsed[1] == 0 && parsed[2] == 8);
+    assert (parsed[0] == 0 && parsed[1] == 1 && parsed[2] == 2);
     assert (tew::parseFxOrder ("", parsed) == 0);
     int partial[tew::fxCount] {};
-    partial[0] = 3;
-    partial[1] = 0;
+    partial[0] = 0;
+    partial[1] = 1;
     assert (tew::completeFxOrder (partial, 2) == tew::fxCount);
-    assert (partial[0] == 3 && partial[1] == 0 && partial[2] == 1);
+    assert (partial[0] == 0 && partial[1] == 1 && partial[2] == 2);
+
+    {
+        const char* oldXml =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            "<TEW03PATCH>\n"
+            "  <FX order=\"3,0,8\"/>\n"
+            "</TEW03PATCH>\n";
+        std::string oldOrd;
+        tew::LfoShape oldShapes[tew::numLfos];
+        std::vector<tew::PatchParam> oldParams;
+        assert (tew::readPatchXml (oldXml, oldParams, oldShapes, &oldOrd));
+        int remapped[tew::fxCount];
+        assert (tew::parseFxOrder (oldOrd.c_str(), remapped) == 1);
+        assert (remapped[0] == 0);
+        int v1[tew::fxCount];
+        assert (tew::parseFxOrderV1 ("3,1", v1) == 2);
+        assert (v1[0] == 0 && v1[1] == 1);
+    }
 
     {
         tew::Envelope env;
@@ -517,7 +536,7 @@ int main()
         const auto& v = tew::factoryPatches[i];
         assert (v.name != nullptr && v.name[0] != 0);
         assert (v.category != nullptr && v.category[0] != 0);
-        assert (v.fxMask != 0);
+        assert (v.fxMask == 0 || v.fxOrder != nullptr);
         assert (v.cutoff >= 20.f && v.cutoff <= 8000.f);
         assert (v.resonance >= 0.f && v.resonance <= 1.f);
         assert (v.envMod >= 0.f && v.envMod <= 1.f);
@@ -549,13 +568,13 @@ int main()
         assert (std::abs (find ("waveform") - v.waveform) < 1e-4f);
         assert (std::abs (find ("seqGate") - v.gate) < 1e-4f);
         assert (std::abs (find ("seqSwing") - v.swing) < 1e-4f);
-        assert (find ("fxChoOn") == ((v.fxMask & tew::fxBit (0)) ? 1.f : 0.f));
+        assert (find ("fxDstOn") == ((v.fxMask & tew::fxBit (0)) ? 1.f : 0.f));
         assert (find ("cutoffLfo") == 0.f);
         bool anyOn = false;
         for (int t = 0; t < tew::fxCount; ++t)
             if (find (ParamID::fxOnIds[t]) >= 0.5f)
                 anyOn = true;
-        assert (anyOn);
+        assert (anyOn == (v.fxMask != 0));
     }
 
     const double straight = 44100.0 * 60.0 / 120.0 / 4.0;

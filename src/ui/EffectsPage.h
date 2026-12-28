@@ -394,7 +394,7 @@ private:
             setName (ParamID::fxNames[t]);
             addAndMakeVisible (viz);
             addKnobs();
-            if (type == 4)
+            if (type == 3)
             {
                 eqPlot = std::make_unique<EqPlot> (*this);
                 addAndMakeVisible (*eqPlot);
@@ -410,7 +410,7 @@ private:
 
         void tickViz()
         {
-            if (type == 4 && eqPlot != nullptr)
+            if (type == 3 && eqPlot != nullptr)
                 eqPlot->repaint();
             else
                 viz.repaint();
@@ -426,12 +426,11 @@ private:
             switch (type)
             {
                 case 0:
-                    add (ParamID::fxChoRate, "Rate");
-                    add (ParamID::fxChoDepth, "Depth");
-                    add (ParamID::fxChoFb, "Feedback");
-                    add (ParamID::fxChoMix, "Mix");
-                    add (ParamID::fxChoCentre, "Centre");
-                    add (ParamID::fxChoWidth, "Width");
+                    add (ParamID::fxDstType, "Type");
+                    add (ParamID::fxDstDrive, "Drive");
+                    add (ParamID::fxDstBias, "Bias");
+                    add (ParamID::fxDstTone, "Tone");
+                    add (ParamID::fxDstMix, "Mix");
                     break;
                 case 1:
                     add (ParamID::fxCmpThr, "Threshold");
@@ -455,51 +454,19 @@ private:
                     add (ParamID::fxDlySpread, "Spread");
                     break;
                 case 3:
-                    add (ParamID::fxDstType, "Type");
-                    add (ParamID::fxDstDrive, "Drive");
-                    add (ParamID::fxDstBias, "Bias");
-                    add (ParamID::fxDstTone, "Tone");
-                    add (ParamID::fxDstMix, "Mix");
-                    break;
-                case 4:
                     add (ParamID::fxEqType[0], "Type");
                     add (ParamID::fxEqFreq[0], "Frequency");
                     add (ParamID::fxEqGain[0], "Gain");
                     add (ParamID::fxEqQ[0], "Q");
                     add (ParamID::fxEqTrim, "Trim");
                     break;
-                case 5:
+                case 4:
                     add (ParamID::fxFltType, "Type");
                     add (ParamID::fxFltSlope, "Slope");
                     add (ParamID::fxFltCut, "Cutoff");
                     add (ParamID::fxFltRes, "Resonance");
                     add (ParamID::fxFltDrive, "Drive");
                     add (ParamID::fxFltMix, "Mix");
-                    break;
-                case 6:
-                    add (ParamID::fxFlaRate, "Rate");
-                    add (ParamID::fxFlaDepth, "Depth");
-                    add (ParamID::fxFlaFb, "Feedback");
-                    add (ParamID::fxFlaMix, "Mix");
-                    add (ParamID::fxFlaCentre, "Centre");
-                    add (ParamID::fxFlaWidth, "Width");
-                    break;
-                case 7:
-                    add (ParamID::fxPhaRate, "Rate");
-                    add (ParamID::fxPhaDepth, "Depth");
-                    add (ParamID::fxPhaFb, "Feedback");
-                    add (ParamID::fxPhaCentre, "Centre");
-                    add (ParamID::fxPhaStages, "Stages");
-                    add (ParamID::fxPhaMix, "Mix");
-                    break;
-                case 8:
-                    add (ParamID::fxRevSize, "Size");
-                    add (ParamID::fxRevDamp, "Damping");
-                    add (ParamID::fxRevWidth, "Width");
-                    add (ParamID::fxRevMix, "Mix");
-                    add (ParamID::fxRevPre, "Predelay");
-                    add (ParamID::fxRevFreeze, "Freeze");
-                    add (ParamID::fxRevLo, "Low Cut");
                     break;
                 default:
                     break;
@@ -508,7 +475,7 @@ private:
 
         void bindEq()
         {
-            if (type != 4 || knobs.size() < 4)
+            if (type != 3 || knobs.size() < 4)
                 return;
             knobs[0]->bind (ParamID::fxEqType[eqBand], "Type");
             knobs[1]->bind (ParamID::fxEqFreq[eqBand], "Frequency");
@@ -853,41 +820,12 @@ private:
 
                 switch (fx.type)
                 {
-                    case 0: case 6: case 7: paintSweep (g, r); break;
+                    case 0: paintDist (g, r); break;
                     case 1: paintGr (g, r); break;
                     case 2: paintDelay (g, r); break;
-                    case 3: paintDist (g, r); break;
-                    case 5: paintFilter (g, r); break;
-                    case 8: paintReverb (g, r); break;
+                    case 4: paintFilter (g, r); break;
                     default: break;
                 }
-            }
-
-            void paintSweep (juce::Graphics& g, juce::Rectangle<float> r)
-            {
-                const bool flanger = fx.type == 6;
-                const bool phaser = fx.type == 7;
-                const char* rateId = phaser ? ParamID::fxPhaRate
-                                   : flanger ? ParamID::fxFlaRate : ParamID::fxChoRate;
-                const char* depthId = phaser ? ParamID::fxPhaDepth
-                                    : flanger ? ParamID::fxFlaDepth : ParamID::fxChoDepth;
-                const float depth = fx.load (depthId);
-                const float rate = fx.load (rateId);
-                const float phase = fx.owner.vizPhase * (0.4f + rate * 2.6f);
-                juce::Path p;
-                const int n = juce::jmax (2, (int) r.getWidth());
-                for (int i = 0; i < n; ++i)
-                {
-                    const float x01 = (float) i / (float) (n - 1);
-                    const float y = std::sin ((x01 * 4.f + phase) * 6.2831853f) * depth * r.getHeight() * 0.35f;
-                    const juce::Point<float> pt (r.getX() + x01 * r.getWidth(), r.getCentreY() + y);
-                    if (i == 0)
-                        p.startNewSubPath (pt);
-                    else
-                        p.lineTo (pt);
-                }
-                g.setColour (kCream);
-                g.strokePath (p, juce::PathStrokeType (1.6f));
             }
 
             void paintGr (juce::Graphics& g, juce::Rectangle<float> r)
@@ -999,40 +937,6 @@ private:
                 g.strokePath (path, juce::PathStrokeType (1.6f));
             }
 
-            void paintReverb (juce::Graphics& g, juce::Rectangle<float> r)
-            {
-                const float size = fx.load (ParamID::fxRevSize);
-                const float damp = fx.load (ParamID::fxRevDamp);
-                const float pre = fx.load (ParamID::fxRevPre) / 200.f;
-                juce::Path p;
-                const int n = juce::jmax (2, (int) r.getWidth());
-                for (int i = 0; i < n; ++i)
-                {
-                    const float x01 = (float) i / (float) (n - 1);
-                    const float t = juce::jmax (0.f, x01 - pre * 0.25f);
-                    const float env = t <= 0.f ? 0.f : std::exp (-t * (1.4f + damp * 4.f) / (0.15f + size));
-                    const juce::Point<float> pt (r.getX() + x01 * r.getWidth(),
-                                                 r.getBottom() - env * r.getHeight() * 0.85f);
-                    if (i == 0)
-                        p.startNewSubPath (pt);
-                    else
-                        p.lineTo (pt);
-                }
-                g.setColour (kCream);
-                g.strokePath (p, juce::PathStrokeType (1.6f));
-                for (int i = 0; i < 7; ++i)
-                {
-                    float x01 = (float) i / 7.f + fx.owner.vizPhase;
-                    x01 -= std::floor (x01);
-                    const float t = juce::jmax (0.f, x01 - pre * 0.25f);
-                    const float env = t <= 0.f ? 0.f : std::exp (-t * (1.4f + damp * 4.f) / (0.15f + size));
-                    g.setColour (kCream.withAlpha (0.35f + env * 0.5f));
-                    g.fillEllipse (r.getX() + x01 * r.getWidth() - 2.5f,
-                                   r.getBottom() - env * r.getHeight() * 0.85f - 2.5f,
-                                   5.f, 5.f);
-                }
-            }
-
             FxRow& fx;
             std::vector<float> specDb;
         };
@@ -1062,7 +966,7 @@ private:
         {
             auto r = getLocalBounds().reduced (8, 6);
             auto vizR = r.removeFromTop (kVizH);
-            if (type == 4 && eqPlot != nullptr)
+            if (type == 3 && eqPlot != nullptr)
                 eqPlot->setBounds (vizR);
             else
                 viz.setBounds (vizR);

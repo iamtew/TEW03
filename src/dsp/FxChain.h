@@ -21,23 +21,11 @@ struct FxChain
         const int n = juce::jmax (samplesPerBlock, 64);
         juce::dsp::ProcessSpec spec { sr, (juce::uint32) n, (juce::uint32) ch };
 
-        chorus.prepare (spec);
-        flanger.prepare (spec);
-        reverb.prepare (spec);
         svf.prepare (spec);
         svf2.prepare (spec);
         delay.prepare (spec);
         delay.setMaximumDelayInSamples ((int) std::ceil (sr * 2.0) + 8);
         delay.reset();
-        choWidthDly.prepare (spec);
-        choWidthDly.setMaximumDelayInSamples ((int) std::ceil (sr * 0.03) + 8);
-        choWidthDly.reset();
-        flaWidthDly.prepare (spec);
-        flaWidthDly.setMaximumDelayInSamples ((int) std::ceil (sr * 0.03) + 8);
-        flaWidthDly.reset();
-        revPreDly.prepare (spec);
-        revPreDly.setMaximumDelayInSamples ((int) std::ceil (sr * 0.25) + 8);
-        revPreDly.reset();
         lp.prepare (spec);
         insertEq.prepare (sampleRate, samplesPerBlock, ch);
         scratch.setSize (ch, n);
@@ -45,14 +33,6 @@ struct FxChain
         cmpHpZ[0] = cmpHpZ[1] = 0.f;
         dlyHpZ[0] = dlyHpZ[1] = 0.f;
         dstLpZ[0] = dstLpZ[1] = 0.f;
-        revHpZ[0] = revHpZ[1] = 0.f;
-        for (int c = 0; c < 2; ++c)
-        {
-            phaFbZ[c] = 0.f;
-            for (int s = 0; s < 8; ++s)
-                phaZ[c][s] = 0.f;
-        }
-        phaPhase = 0.f;
         prepared = true;
     }
 
@@ -155,24 +135,6 @@ private:
         }
     }
 
-    void applyRDelay (juce::AudioBuffer<float>& buffer,
-                      juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear>& line,
-                      float ms)
-    {
-        if (buffer.getNumChannels() < 2)
-            return;
-        const float samp = juce::jlimit (1.f, (float) line.getMaximumDelayInSamples() - 1.f,
-                                         ms * 0.001f * (float) sr);
-        line.setDelay (samp);
-        const int n = buffer.getNumSamples();
-        for (int i = 0; i < n; ++i)
-        {
-            const float in = buffer.getSample (1, i);
-            buffer.setSample (1, i, line.popSample (1));
-            line.pushSample (1, in);
-        }
-    }
-
     void processOne (int type, juce::AudioBuffer<float>& buffer, float bpm,
                      juce::AudioProcessorValueTreeState& apvts)
     {
@@ -182,16 +144,8 @@ private:
         switch (type)
         {
             case 0:
-            {
-                chorus.setRate (0.05f + p (apvts, ParamID::fxChoRate) * 7.95f);
-                chorus.setDepth (p (apvts, ParamID::fxChoDepth));
-                chorus.setFeedback (p (apvts, ParamID::fxChoFb) * 0.9f);
-                chorus.setMix (p (apvts, ParamID::fxChoMix));
-                chorus.setCentreDelay (p (apvts, ParamID::fxChoCentre));
-                chorus.process (ctx);
-                applyRDelay (buffer, choWidthDly, p (apvts, ParamID::fxChoWidth) * 12.f);
+                processDist (buffer, apvts);
                 break;
-            }
             case 1:
                 processComp (buffer, apvts);
                 break;
@@ -199,9 +153,6 @@ private:
                 processDelay (buffer, bpm, apvts);
                 break;
             case 3:
-                processDist (buffer, apvts);
-                break;
-            case 4:
             {
                 EqBandParam bands[eqBandCount];
                 for (int b = 0; b < eqBandCount; ++b)
@@ -217,25 +168,8 @@ private:
                     buffer.applyGain (trim);
                 break;
             }
-            case 5:
+            case 4:
                 processFilter (buffer, apvts, ctx);
-                break;
-            case 6:
-            {
-                flanger.setRate (0.05f + p (apvts, ParamID::fxFlaRate) * 4.95f);
-                flanger.setDepth (p (apvts, ParamID::fxFlaDepth));
-                flanger.setFeedback (p (apvts, ParamID::fxFlaFb) * 0.9f);
-                flanger.setMix (p (apvts, ParamID::fxFlaMix));
-                flanger.setCentreDelay (p (apvts, ParamID::fxFlaCentre));
-                flanger.process (ctx);
-                applyRDelay (buffer, flaWidthDly, p (apvts, ParamID::fxFlaWidth) * 8.f);
-                break;
-            }
-            case 7:
-                processPhaser (buffer, apvts);
-                break;
-            case 8:
-                processReverb (buffer, apvts);
                 break;
             default:
                 break;
@@ -349,93 +283,6 @@ private:
         }
     }
 
-    static float allpass (float x, float a, float& z)
-    {
-        const float y = a * x + z;
-        z = x - a * y;
-        return y;
-    }
-
-    void processPhaser (juce::AudioBuffer<float>& buffer, juce::AudioProcessorValueTreeState& apvts)
-    {
-        const float rate = 0.05f + p (apvts, ParamID::fxPhaRate) * 7.95f;
-        const float depth = p (apvts, ParamID::fxPhaDepth);
-        const float fb = p (apvts, ParamID::fxPhaFb) * 0.85f;
-        const float mix = p (apvts, ParamID::fxPhaMix);
-        const float centre = p (apvts, ParamID::fxPhaCentre);
-        const int stages = 2 * (juce::jlimit (0, 3, juce::roundToInt (p (apvts, ParamID::fxPhaStages))) + 1);
-        const float dPhase = rate / (float) sr;
-        const int n = buffer.getNumSamples();
-        const int chs = buffer.getNumChannels();
-        for (int i = 0; i < n; ++i)
-        {
-            phaPhase += dPhase;
-            if (phaPhase >= 1.f)
-                phaPhase -= 1.f;
-            const float lfo = std::sin (phaPhase * 6.2831853f);
-            const float hz = juce::jlimit (40.f, (float) sr * 0.4f,
-                                           centre * std::pow (2.f, depth * lfo));
-            const float w = juce::jlimit (0.01f, 1.5f, std::tan (3.14159265f * hz / (float) sr));
-            const float a = (1.f - w) / (1.f + w);
-            for (int ch = 0; ch < chs; ++ch)
-            {
-                const float dry = buffer.getSample (ch, i);
-                float x = dry + phaFbZ[ch] * fb;
-                auto* z = phaZ[ch];
-                for (int s = 0; s < stages; ++s)
-                    x = allpass (x, a, z[s]);
-                phaFbZ[ch] = x;
-                buffer.setSample (ch, i, dry + mix * (x - dry));
-            }
-        }
-    }
-
-    void processReverb (juce::AudioBuffer<float>& buffer, juce::AudioProcessorValueTreeState& apvts)
-    {
-        const float mix = p (apvts, ParamID::fxRevMix);
-        const float preMs = p (apvts, ParamID::fxRevPre);
-        const bool freeze = p (apvts, ParamID::fxRevFreeze) >= 0.5f;
-        const float loA = onePoleCoeff (20.f + p (apvts, ParamID::fxRevLo) * 480.f, sr);
-        juce::dsp::Reverb::Parameters rp;
-        rp.roomSize = p (apvts, ParamID::fxRevSize);
-        rp.damping = p (apvts, ParamID::fxRevDamp);
-        rp.wetLevel = 1.f;
-        rp.dryLevel = 0.f;
-        rp.width = p (apvts, ParamID::fxRevWidth);
-        rp.freezeMode = freeze ? 1.f : 0.f;
-        reverb.setParameters (rp);
-
-        if (! scratchFits (buffer))
-            return;
-        const int n = buffer.getNumSamples();
-        const int chs = buffer.getNumChannels();
-        const float preSamp = juce::jlimit (1.f, (float) revPreDly.getMaximumDelayInSamples() - 1.f,
-                                            juce::jmax (1.f, preMs * 0.001f * (float) sr));
-        revPreDly.setDelay (preSamp);
-        scratch.clear();
-        for (int i = 0; i < n; ++i)
-        {
-            for (int ch = 0; ch < chs; ++ch)
-            {
-                scratch.setSample (ch, i, revPreDly.popSample (ch));
-                revPreDly.pushSample (ch, buffer.getSample (ch, i));
-            }
-        }
-        auto wetBlock = juce::dsp::AudioBlock<float> (scratch).getSubBlock (0, (size_t) n);
-        juce::dsp::ProcessContextReplacing<float> wetCtx (wetBlock);
-        reverb.process (wetCtx);
-        for (int ch = 0; ch < chs; ++ch)
-        {
-            auto* dry = buffer.getWritePointer (ch);
-            auto* wet = scratch.getWritePointer (ch);
-            for (int i = 0; i < n; ++i)
-            {
-                wet[i] = hp1 (wet[i], revHpZ[ch], loA);
-                dry[i] += mix * (wet[i] - dry[i]);
-            }
-        }
-    }
-
     void processDelay (juce::AudioBuffer<float>& buffer, float bpm,
                        juce::AudioProcessorValueTreeState& apvts)
     {
@@ -505,15 +352,9 @@ private:
     using DupIIR = juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>,
                                                   juce::dsp::IIR::Coefficients<float>>;
 
-    juce::dsp::Chorus<float> chorus;
-    juce::dsp::Chorus<float> flanger;
-    juce::dsp::Reverb reverb;
     juce::dsp::StateVariableTPTFilter<float> svf;
     juce::dsp::StateVariableTPTFilter<float> svf2;
     juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> delay { 192000 };
-    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> choWidthDly { 8192 };
-    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> flaWidthDly { 8192 };
-    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> revPreDly { 192000 };
     DupIIR lp;
     ParametricEq insertEq;
     juce::AudioBuffer<float> scratch;
@@ -524,10 +365,6 @@ private:
     float cmpHpZ[2] {};
     float dlyHpZ[2] {};
     float dstLpZ[2] {};
-    float revHpZ[2] {};
-    float phaZ[2][8] {};
-    float phaFbZ[2] {};
-    float phaPhase = 0.f;
     std::atomic<float> grDb { 0.f };
 };
 

@@ -137,7 +137,7 @@ inline std::string writePatchXml (const std::vector<PatchParam>& params,
     {
         o += "  <FX order=\"";
         o += fxOrder;
-        o += "\"/>\n";
+        o += "\" v=\"2\"/>\n";
     }
     o += "</TEW03PATCH>\n";
     return o;
@@ -197,6 +197,23 @@ inline bool readPatchXml (const std::string& xml, std::vector<PatchParam>& out,
             {
                 const auto tag = xml.substr (fxPos, end - fxPos);
                 readXmlAttr (tag, "order", *fxOrder);
+                std::string ver;
+                readXmlAttr (tag, "v", ver);
+                if (ver != "2")
+                {
+                    int types[fxCount];
+                    const int n = parseFxOrderV1 (fxOrder->c_str(), types);
+                    char buf[32];
+                    int w = 0;
+                    for (int i = 0; i < n && w + 2 < (int) sizeof (buf); ++i)
+                    {
+                        if (i > 0)
+                            buf[w++] = ',';
+                        buf[w++] = (char) ('0' + types[i]);
+                    }
+                    buf[w] = 0;
+                    *fxOrder = buf;
+                }
             }
         }
     }

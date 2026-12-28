@@ -168,15 +168,16 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
             ParameterID { id, 1 }, name, unit, def, pct (unit)));
     };
 
-    addOn (ParamID::fxOnIds[0], "Chorus On");
-    addUnit (ParamID::fxChoRate, "Chorus Rate", 0.25f);
-    addUnit (ParamID::fxChoDepth, "Chorus Depth", 0.4f);
-    addUnit (ParamID::fxChoMix, "Chorus Mix", 0.4f);
-    addUnit (ParamID::fxChoFb, "Chorus Fb", 0.1f);
+    addOn (ParamID::fxOnIds[0], "Dist On");
+    addUnit (ParamID::fxDstDrive, "Dist Drive", 0.4f);
+    addUnit (ParamID::fxDstMix, "Dist Mix", 0.5f);
+    layout.add (std::make_unique<AudioParameterChoice> (
+        ParameterID { ParamID::fxDstType, 1 }, "Dist Type",
+        StringArray { "Soft", "Hard", "Fold", "Rectify" }, 0));
+    addUnit (ParamID::fxDstTone, "Dist Tone", 0.7f);
     layout.add (std::make_unique<AudioParameterFloat> (
-        ParameterID { ParamID::fxChoCentre, 1 }, "Chorus Centre",
-        NormalisableRange<float> (1.f, 20.f, 0.01f), 7.5f, ms1));
-    addUnit (ParamID::fxChoWidth, "Chorus Width", 0.3f);
+        ParameterID { ParamID::fxDstBias, 1 }, "Dist Bias",
+        NormalisableRange<float> (-1.f, 1.f), 0.f, signed2));
 
     addOn (ParamID::fxOnIds[1], "Comp On");
     layout.add (std::make_unique<AudioParameterFloat> (
@@ -217,23 +218,12 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     addUnit (ParamID::fxDlyHp, "Delay HP", 0.15f);
     addUnit (ParamID::fxDlySpread, "Delay Spread", 0.1f);
 
-    addOn (ParamID::fxOnIds[3], "Dist On");
-    addUnit (ParamID::fxDstDrive, "Dist Drive", 0.4f);
-    addUnit (ParamID::fxDstMix, "Dist Mix", 0.5f);
-    layout.add (std::make_unique<AudioParameterChoice> (
-        ParameterID { ParamID::fxDstType, 1 }, "Dist Type",
-        StringArray { "Soft", "Hard", "Fold", "Rectify" }, 0));
-    addUnit (ParamID::fxDstTone, "Dist Tone", 0.7f);
-    layout.add (std::make_unique<AudioParameterFloat> (
-        ParameterID { ParamID::fxDstBias, 1 }, "Dist Bias",
-        NormalisableRange<float> (-1.f, 1.f), 0.f, signed2));
-
-    addOn (ParamID::fxOnIds[4], "EQ On");
+    addOn (ParamID::fxOnIds[3], "EQ On");
     layout.add (std::make_unique<AudioParameterFloat> (
         ParameterID { ParamID::fxEqTrim, 1 }, "FX EQ Trim",
         NormalisableRange<float> (-12.f, 12.f), 0.f, db1));
 
-    addOn (ParamID::fxOnIds[5], "FX Filter On");
+    addOn (ParamID::fxOnIds[4], "FX Filter On");
     layout.add (std::make_unique<AudioParameterFloat> (
         ParameterID { ParamID::fxFltCut, 1 }, "FX Cutoff",
         NormalisableRange<float> (20.f, 12000.f, 0.01f, 0.3f), 2000.f, hz0));
@@ -246,40 +236,6 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     layout.add (std::make_unique<AudioParameterChoice> (
         ParameterID { ParamID::fxFltSlope, 1 }, "FX Filt Slope",
         StringArray { "12 dB", "24 dB" }, 0));
-
-    addOn (ParamID::fxOnIds[6], "Flanger On");
-    addUnit (ParamID::fxFlaRate, "Flanger Rate", 0.2f);
-    addUnit (ParamID::fxFlaDepth, "Flanger Depth", 0.5f);
-    addUnit (ParamID::fxFlaFb, "Flanger Fb", 0.45f);
-    addUnit (ParamID::fxFlaMix, "Flanger Mix", 0.4f);
-    layout.add (std::make_unique<AudioParameterFloat> (
-        ParameterID { ParamID::fxFlaCentre, 1 }, "Flanger Centre",
-        NormalisableRange<float> (0.5f, 8.f, 0.01f), 1.6f, ms1));
-    addUnit (ParamID::fxFlaWidth, "Flanger Width", 0.2f);
-
-    addOn (ParamID::fxOnIds[7], "Phaser On");
-    addUnit (ParamID::fxPhaRate, "Phaser Rate", 0.2f);
-    addUnit (ParamID::fxPhaDepth, "Phaser Depth", 0.6f);
-    addUnit (ParamID::fxPhaFb, "Phaser Fb", 0.3f);
-    addUnit (ParamID::fxPhaMix, "Phaser Mix", 0.5f);
-    layout.add (std::make_unique<AudioParameterFloat> (
-        ParameterID { ParamID::fxPhaCentre, 1 }, "Phaser Centre",
-        NormalisableRange<float> (200.f, 4000.f, 0.01f, 0.3f), 1300.f, hz0));
-    layout.add (std::make_unique<AudioParameterChoice> (
-        ParameterID { ParamID::fxPhaStages, 1 }, "Phaser Stages",
-        StringArray { "2", "4", "6", "8" }, 2));
-
-    addOn (ParamID::fxOnIds[8], "Reverb On");
-    addUnit (ParamID::fxRevSize, "Reverb Size", 0.45f);
-    addUnit (ParamID::fxRevDamp, "Reverb Damp", 0.4f);
-    addUnit (ParamID::fxRevMix, "Reverb Mix", 0.25f);
-    addUnit (ParamID::fxRevWidth, "Reverb Width", 0.8f);
-    layout.add (std::make_unique<AudioParameterFloat> (
-        ParameterID { ParamID::fxRevPre, 1 }, "Reverb Predelay",
-        NormalisableRange<float> (0.f, 200.f, 0.1f), 20.f, ms1));
-    layout.add (std::make_unique<AudioParameterBool> (
-        ParameterID { ParamID::fxRevFreeze, 1 }, "Reverb Freeze", false));
-    addUnit (ParamID::fxRevLo, "Reverb Lo Cut", 0.2f);
 
     const float eqHzDef[ParamID::eqBandCount] = { 80.f, 250.f, 1000.f, 4000.f, 10000.f };
     auto eqHz = NormalisableRange<float> (20.f, 20000.f, 0.01f, 0.3f);

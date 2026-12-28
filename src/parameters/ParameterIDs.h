@@ -93,24 +93,17 @@ namespace ParamID
         return -1;
     }
 
-    inline constexpr int fxCount = 9;
+    inline constexpr int fxCount = 5;
+    // Patch / DAW FX_ORDER digits. v1 was 0 chorus … 8 reverb; v2 is this dense list.
+    inline constexpr int fxOrderVer = 2;
 
     inline constexpr const char* fxNames[fxCount] = {
-        "Chorus", "Compressor", "Delay", "Distortion", "Equalizer",
-        "Filter", "Flanger", "Phaser", "Reverb"
+        "Distortion", "Compressor", "Delay", "Equalizer", "Filter"
     };
 
     inline constexpr const char* fxOnIds[fxCount] = {
-        "fxChoOn", "fxCmpOn", "fxDlyOn", "fxDstOn", "fxEqOn",
-        "fxFltOn", "fxFlaOn", "fxPhaOn", "fxRevOn"
+        "fxDstOn", "fxCmpOn", "fxDlyOn", "fxEqOn", "fxFltOn"
     };
-
-    inline constexpr const char* fxChoRate = "fxChoRate";
-    inline constexpr const char* fxChoDepth = "fxChoDepth";
-    inline constexpr const char* fxChoMix = "fxChoMix";
-    inline constexpr const char* fxChoFb = "fxChoFb";
-    inline constexpr const char* fxChoCentre = "fxChoCentre";
-    inline constexpr const char* fxChoWidth = "fxChoWidth";
 
     inline constexpr const char* fxCmpThr = "fxCmpThr";
     inline constexpr const char* fxCmpRat = "fxCmpRat";
@@ -143,28 +136,6 @@ namespace ParamID
     inline constexpr const char* fxFltType = "fxFltType";
     inline constexpr const char* fxFltDrive = "fxFltDrive";
     inline constexpr const char* fxFltSlope = "fxFltSlope";
-
-    inline constexpr const char* fxFlaRate = "fxFlaRate";
-    inline constexpr const char* fxFlaDepth = "fxFlaDepth";
-    inline constexpr const char* fxFlaFb = "fxFlaFb";
-    inline constexpr const char* fxFlaMix = "fxFlaMix";
-    inline constexpr const char* fxFlaCentre = "fxFlaCentre";
-    inline constexpr const char* fxFlaWidth = "fxFlaWidth";
-
-    inline constexpr const char* fxPhaRate = "fxPhaRate";
-    inline constexpr const char* fxPhaDepth = "fxPhaDepth";
-    inline constexpr const char* fxPhaFb = "fxPhaFb";
-    inline constexpr const char* fxPhaMix = "fxPhaMix";
-    inline constexpr const char* fxPhaCentre = "fxPhaCentre";
-    inline constexpr const char* fxPhaStages = "fxPhaStages";
-
-    inline constexpr const char* fxRevSize = "fxRevSize";
-    inline constexpr const char* fxRevDamp = "fxRevDamp";
-    inline constexpr const char* fxRevMix = "fxRevMix";
-    inline constexpr const char* fxRevWidth = "fxRevWidth";
-    inline constexpr const char* fxRevPre = "fxRevPre";
-    inline constexpr const char* fxRevFreeze = "fxRevFreeze";
-    inline constexpr const char* fxRevLo = "fxRevLo";
 
     inline constexpr int eqBandCount = 5;
     inline constexpr const char* fxEqType[eqBandCount] = {
@@ -217,8 +188,6 @@ namespace ParamID
 
 #define TEW_FXMOD(lit) { lit, lit "Lfo", lit "LfoAmt" }
     inline constexpr FxModSlot fxMods[] = {
-        TEW_FXMOD ("fxChoRate"), TEW_FXMOD ("fxChoDepth"), TEW_FXMOD ("fxChoFb"), TEW_FXMOD ("fxChoMix"),
-        TEW_FXMOD ("fxChoCentre"), TEW_FXMOD ("fxChoWidth"),
         TEW_FXMOD ("fxCmpThr"), TEW_FXMOD ("fxCmpRat"), TEW_FXMOD ("fxCmpAtk"), TEW_FXMOD ("fxCmpRel"),
         TEW_FXMOD ("fxCmpMix"), TEW_FXMOD ("fxCmpMake"), TEW_FXMOD ("fxCmpKnee"), TEW_FXMOD ("fxCmpHpf"),
         TEW_FXMOD ("fxDlyTime"), TEW_FXMOD ("fxDlyFb"), TEW_FXMOD ("fxDlyCut"), TEW_FXMOD ("fxDlyMix"),
@@ -231,12 +200,6 @@ namespace ParamID
         TEW_FXMOD ("fxEq5Freq"), TEW_FXMOD ("fxEq5Gain"), TEW_FXMOD ("fxEq5Q"),
         TEW_FXMOD ("fxEqTrim"),
         TEW_FXMOD ("fxFltCut"), TEW_FXMOD ("fxFltRes"), TEW_FXMOD ("fxFltMix"), TEW_FXMOD ("fxFltDrive"),
-        TEW_FXMOD ("fxFlaRate"), TEW_FXMOD ("fxFlaDepth"), TEW_FXMOD ("fxFlaFb"), TEW_FXMOD ("fxFlaMix"),
-        TEW_FXMOD ("fxFlaCentre"), TEW_FXMOD ("fxFlaWidth"),
-        TEW_FXMOD ("fxPhaRate"), TEW_FXMOD ("fxPhaDepth"), TEW_FXMOD ("fxPhaFb"),
-        TEW_FXMOD ("fxPhaCentre"), TEW_FXMOD ("fxPhaMix"),
-        TEW_FXMOD ("fxRevSize"), TEW_FXMOD ("fxRevDamp"), TEW_FXMOD ("fxRevWidth"), TEW_FXMOD ("fxRevMix"),
-        TEW_FXMOD ("fxRevPre"), TEW_FXMOD ("fxRevLo"),
     };
 #undef TEW_FXMOD
 
@@ -332,9 +295,10 @@ inline int parseFxOrder (const char* s, int* types)
     if (s == nullptr || types == nullptr)
         return 0;
     bool seen[fxCount] {};
+    const char maxDigit = (char) ('0' + fxCount - 1);
     while (*s != 0 && n < fxCount)
     {
-        if (*s < '0' || *s > '8')
+        if (*s < '0' || *s > maxDigit)
         {
             ++s;
             continue;
@@ -347,6 +311,48 @@ inline int parseFxOrder (const char* s, int* types)
         types[n++] = t;
     }
     return n;
+}
+
+// v1 digits: 0 chorus, 1 comp, 2 delay, 3 dist, 4 eq, 5 filter, 6 flanger, 7 phaser, 8 reverb.
+inline int remapFxTypeV1 (int oldType)
+{
+    switch (oldType)
+    {
+        case 1: return 1; // compressor
+        case 2: return 2; // delay
+        case 3: return 0; // distortion
+        case 4: return 3; // equalizer
+        case 5: return 4; // filter
+        default: return -1;
+    }
+}
+
+inline int parseFxOrderV1 (const char* s, int* types)
+{
+    int n = 0;
+    if (s == nullptr || types == nullptr)
+        return 0;
+    bool seen[fxCount] {};
+    while (*s != 0 && n < fxCount)
+    {
+        if (*s < '0' || *s > '8')
+        {
+            ++s;
+            continue;
+        }
+        const int mapped = remapFxTypeV1 (*s - '0');
+        ++s;
+        if (mapped < 0 || seen[mapped])
+            continue;
+        seen[mapped] = true;
+        types[n++] = mapped;
+    }
+    return n;
+}
+
+inline int parseLoadedFxOrder (const char* s, int ver, int* types)
+{
+    return ver >= ParamID::fxOrderVer ? parseFxOrder (s, types) : parseFxOrderV1 (s, types);
 }
 
 inline void formatFxOrder (std::uint64_t packed, char* buf, int bufSize)
