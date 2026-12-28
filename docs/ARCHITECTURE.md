@@ -17,11 +17,11 @@ Data flow (audio thread):
 1. Host MIDI in  →  MidiHandler (pitch bend; Keyboard mode also notes)
 2. Sequencer (if running) generates note / accent / slide events
 3. Events → Voice (Standalone/Pattern) **and** → MIDI Output buffer. Keyboard+Run: seq MIDI out only; keys play the voice.
-4. Voice: Osc → Drive gain → Filter (env + accent) → Nasty mix → Amp Env → Output
-5. Pre-FX parametric EQ (optional, default off) → FX chain (insert, user order) → Post-FX parametric EQ (optional, default off) → master out
+4. Voice: Osc → Drive gain → Filter (diode / Moog / SVF, env + accent) → Nasty mix → Amp Env → Output
+5. Pre-FX parametric EQ (optional, default off) → FX chain (insert, user order) → Post-FX parametric EQ (optional, default off) → soft clip → master out
 
 FX chain (Effects page):
-- One instance each of chorus, compressor, delay, distortion, EQ, filter, flanger, phaser, reverb.
+- One instance each of distortion, compressor, delay, EQ, filter.
 - Enable from the left rail; drag rows to reorder. Bypass is APVTS; order is `FX_ORDER` on `apvts.state` (also in `.tew3p`).
 - Default all off. DSP is `juce::dsp` in `src/dsp/FxChain.h`, allocation-free after `prepareToPlay`.
 - The insert Equalizer is the same 5-band parametric (`ParametricEq`) as Pre/Post, still reorderable in the chain. Pre/Post sit around the chain and are not reorderable.

@@ -6,7 +6,7 @@
 
 **Main** — the synth, a 3×12 step sequencer (16 or 32 steps, accent and slide, key lock), and four drawn LFOs you can drop on any knob. Patterns play the voice and go out as MIDI. Run modes: **Keyboard** (play it from MIDI), **Standalone** (loop the selected slot; DAW UI hides this), **Pattern** (hold a key to trigger a pattern).
 
-**Effects** — chorus, compressor, delay, distortion, EQ, filter, flanger, phaser, reverb. Click to add, drag to reorder. All off until you turn them on.
+**Effects** — distortion, compressor, delay, EQ, filter. Click to add, drag to reorder. All off until you turn them on.
 
 **EQ** — five-band parametric before and after the effects, with the spectrum behind the curve.
 

@@ -23,7 +23,7 @@ Patches (`.tew3p`) and banks (`.tew3b`) are separate files. Loading one does not
 One voice. One note at a time.
 
 - Oscillator: saw or square (band-limited)
-- Drive into a resonant diode-ladder low-pass
+- Drive into a resonant low-pass: diode ladder (default), Moog ladder, or 2-pole SVF
 - Decay envelope on amp and cutoff (`Env Mod`)
 - Accent boosts level, cutoff, and resonance
 - Nasty: post-filter saturation mix
@@ -50,7 +50,8 @@ Four assignable LFOs with custom breakpoint shapes. Free-running or synced to ho
 
 Main (synth, sequencer, LFOs), Effects, EQ.
 
-- Effects chain: chorus, compressor, delay, distortion, equalizer, filter, flanger, phaser, reverb. Off until enabled. Drag to reorder.
+- Effects chain: distortion, compressor, delay, equalizer, filter. Off until enabled. Drag to reorder.
+- Soft clip after post-EQ so heavy distortion stays loud without digital overs
 - Pre-FX and post-FX five-band parametric EQ, both off by default
 
 ## Do not

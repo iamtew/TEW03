@@ -6,9 +6,11 @@ Left rail: **On** enables that effect. Click the rest of the box to select it �
 
 The insert **Equalizer** is the same five-band parametric as Pre/Post, but it sits *in* the chain. Pre/Post sit around the whole chain and are edited on the EQ page. Each effect’s visualizer shows the post-FX spectrum plus that effect’s sketch.
 
-### Chorus
+After the chain and post-EQ, a fixed soft clip keeps loud patches from hard digital overs.
 
-Rate, Depth, Feedback, Mix, Centre (1–20 ms), Width.
+### Distortion
+
+Type Soft / Hard / Fold / Rectify / Diode, Drive, Bias, Tone, Mix. Separate from the synth **Drive** knob. The wet path is high-passed so lows stay while the dirt hits the mids.
 
 ### Compressor
 
@@ -18,26 +20,10 @@ Threshold (−60 to 0 dB), Ratio (1–20), Attack (0.1–100 ms), Release (10–
 
 **Sync** on: **Division** is 1/16, 1/8, 1/4, or 1/2 at tempo. **Sync** off: **Time** is free. Then Feedback, Lowpass, Mix, Ping (cross-channel), Highpass in the feedback, Spread.
 
-### Distortion
-
-Type Soft / Hard / Fold / Rectify, Drive, Bias, Tone, Mix. Separate from the synth **Drive** knob.
-
 ### Equalizer
 
 Five bands plus Trim. Click a band on the plot, then set Type, Frequency, Gain, Q. Spectrum behind the curve is the post-FX FFT.
 
 ### Filter
 
-Type Low / Band / High, Slope 12 / 24 dB, Cutoff (20–12000 Hz), Resonance, Drive, Mix. Extra filter in the FX chain, not the 303 ladder.
-
-### Flanger
-
-Rate, Depth, Feedback, Mix, Centre (0.5–8 ms), Width.
-
-### Phaser
-
-Rate, Depth, Feedback, Centre (200–4000 Hz), Stages 2 / 4 / 6 / 8, Mix.
-
-### Reverb
-
-Size, Damping, Width, Mix, Predelay (0–200 ms), Freeze, Low Cut.
+Type Low / Band / High, Slope 12 / 24 dB, Cutoff (20–12000 Hz), Resonance, Drive, Mix. Extra filter in the FX chain, not the main voice filter.

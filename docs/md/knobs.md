@@ -3,8 +3,9 @@
 Double-click a knob to reset it to the default. The universe will not thank you, but the patch might.
 
 - **Waveform** — off = saw, on = square.
+- **Type** — main filter: Diode (default), Moog, or SVF. Same Cutoff / Resonance / Env Mod / Drive / Nasty knobs.
 - **Cutoff** — filter cutoff, 20–8000 Hz. Display is travel % plus Hz.
-- **Resonance** — how hard the ladder peaks.
+- **Resonance** — how hard the filter peaks.
 - **Env Mod** — how far the decay envelope opens cutoff.
 - **Decay** — envelope fall, ~50 ms–2 s (shown as %).
 - **Accent** — how much extra level / cutoff / resonance an accented step gets.
