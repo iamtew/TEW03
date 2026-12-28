@@ -172,6 +172,12 @@ TEW03AudioProcessor::TEW03AudioProcessor()
     loadLfosFromState();
     loadFxOrderFromState();
     seedFactoryPatches();
+    {
+        const auto cur = apvts.state.getProperty (kPatchName, kInitPatch).toString();
+        const auto canon = juce::String (tew::factoryCanonicalName (cur.toRawUTF8()));
+        if (canon != cur)
+            apvts.state.setProperty (kPatchName, canon, nullptr);
+    }
 }
 
 TEW03AudioProcessor::~TEW03AudioProcessor()
@@ -1066,6 +1072,9 @@ void seedFactoryPatches()
     {
         const auto file = dir.getChildFile (juce::String (tew::factoryPatches[i].name) + kPatchExt);
         writeText (file, tew::factoryPatchXml (i));
+        const auto legacy = dir.getChildFile (juce::String (tew::factoryLegacyNames[i]) + kPatchExt);
+        if (legacy.existsAsFile())
+            legacy.deleteFile();
     }
 }
 
@@ -1262,7 +1271,8 @@ bool TEW03AudioProcessor::loadPatchByName (const juce::String& name)
         initPatch();
         return true;
     }
-    return loadPatchFile (patchesDir().getChildFile (stem + kPatchExt), stem);
+    const auto canon = juce::String (tew::factoryCanonicalName (stem.toRawUTF8()));
+    return loadPatchFile (patchesDir().getChildFile (canon + kPatchExt), canon);
 }
 
 bool TEW03AudioProcessor::loadBankByName (const juce::String& name)
@@ -1406,6 +1416,13 @@ void TEW03AudioProcessor::setStateInformation (const void* data, int sizeInBytes
                     p->setValueNotifyingHost (p->getDefaultValue());
             if (! apvts.state.hasProperty (kPatchName))
                 apvts.state.setProperty (kPatchName, kInitPatch, nullptr);
+            else
+            {
+                const auto cur = apvts.state.getProperty (kPatchName).toString();
+                const auto canon = juce::String (tew::factoryCanonicalName (cur.toRawUTF8()));
+                if (canon != cur)
+                    apvts.state.setProperty (kPatchName, canon, nullptr);
+            }
             if (! apvts.state.hasProperty (kBankName))
                 apvts.state.setProperty (kBankName, kInitBank, nullptr);
         }
