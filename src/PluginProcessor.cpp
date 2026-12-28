@@ -737,6 +737,8 @@ void TEW03AudioProcessor::loadFxOrderFromState()
     int n = tew::parseLoadedFxOrder (s.toRawUTF8(), ver, types);
     n = tew::completeFxOrder (types, n);
     fxOrder.store (tew::packFxOrder (types, n), std::memory_order_relaxed);
+    if (ver < ParamID::fxOrderVer)
+        writeFxOrderToState();
 }
 
 void TEW03AudioProcessor::getFxOrder (int* types, int& n) const
@@ -1393,11 +1395,15 @@ void TEW03AudioProcessor::setStateInformation (const void* data, int sizeInBytes
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
         {
+            const bool hadFilterType = xml->getChildByAttribute ("id", ParamID::filterType) != nullptr;
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
             uiScale = juce::jlimit (0.4f, 1.5f, (float) apvts.state.getProperty ("uiScale", uiScale));
             loadBanksFromState();
             loadLfosFromState();
             loadFxOrderFromState();
+            if (! hadFilterType)
+                if (auto* p = apvts.getParameter (ParamID::filterType))
+                    p->setValueNotifyingHost (p->getDefaultValue());
             if (! apvts.state.hasProperty (kPatchName))
                 apvts.state.setProperty (kPatchName, kInitPatch, nullptr);
             if (! apvts.state.hasProperty (kBankName))
