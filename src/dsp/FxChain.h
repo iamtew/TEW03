@@ -34,6 +34,7 @@ struct FxChain
         dlyHpZ[0] = dlyHpZ[1] = 0.f;
         dstLpZ[0] = dstLpZ[1] = 0.f;
         dstHpZ[0] = dstHpZ[1] = 0.f;
+        dstDryHpZ[0] = dstDryHpZ[1] = 0.f;
         prepared = true;
     }
 
@@ -246,10 +247,11 @@ private:
                 const int z = juce::jmin (ch, 1);
                 const float dry = buffer.getSample (ch, i);
                 float wet = shapeDist ((dry + bias) * drive, kind);
-                // Bass stays on the dry path; mids/highs take the dirt.
+                // Mix against the dry highs so mix=1 still keeps the dry lows.
                 wet = hp1 (wet, dstHpZ[z], hpA);
                 wet = lp1 (wet, dstLpZ[z], a);
-                buffer.setSample (ch, i, dry + mix * (wet - dry));
+                const float dryHp = hp1 (dry, dstDryHpZ[z], hpA);
+                buffer.setSample (ch, i, dry + mix * (wet - dryHp));
             }
         }
     }
@@ -384,6 +386,7 @@ private:
     float dlyHpZ[2] {};
     float dstLpZ[2] {};
     float dstHpZ[2] {};
+    float dstDryHpZ[2] {};
     std::atomic<float> grDb { 0.f };
 };
 
