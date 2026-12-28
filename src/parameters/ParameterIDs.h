@@ -7,6 +7,7 @@ namespace ParamID
 {
     inline constexpr const char* cutoff      = "cutoff";
     inline constexpr const char* resonance   = "resonance";
+    inline constexpr const char* filterType  = "filterType";
     inline constexpr const char* decay       = "decay";
     inline constexpr const char* accent      = "accent";
     inline constexpr const char* envMod      = "envMod";

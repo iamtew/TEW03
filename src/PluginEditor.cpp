@@ -376,6 +376,7 @@ juce::String uiLabel (const juce::String& id)
 {
     if (id == ParamID::cutoff)      return "Cutoff";
     if (id == ParamID::resonance)   return "Resonance";
+    if (id == ParamID::filterType)  return "Type";
     if (id == ParamID::decay)       return "Decay";
     if (id == ParamID::envMod)      return "Env Mod";
     if (id == ParamID::accent)      return "Accent";
@@ -1911,7 +1912,7 @@ TEW03AudioProcessorEditor::TEW03AudioProcessorEditor (TEW03AudioProcessor& p)
         ParamID::playMode, ParamID::seqTempo, ParamID::seqSwing, ParamID::waveform
     };
     static constexpr const char* kFilter[] = {
-        ParamID::cutoff, ParamID::resonance, ParamID::envMod, ParamID::decay, ParamID::accent
+        ParamID::filterType, ParamID::cutoff, ParamID::resonance, ParamID::envMod, ParamID::decay, ParamID::accent
     };
     static constexpr const char* kMaster[] = {
         ParamID::drive, ParamID::glide, ParamID::nasty, ParamID::seqGate

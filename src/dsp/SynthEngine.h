@@ -24,9 +24,9 @@ struct SynthEngine
     }
 
     void setFilter (float cutoffHz, float resonanceAmount, float driveAmount,
-                    float envModAmount, float nastyAmount)
+                    float envModAmount, float nastyAmount, int type = 0)
     {
-        voice.setFilter (cutoffHz, resonanceAmount, driveAmount, envModAmount, nastyAmount);
+        voice.setFilter (cutoffHz, resonanceAmount, driveAmount, envModAmount, nastyAmount, type);
     }
 
     Voice& getVoice() { return voice; }

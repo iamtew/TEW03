@@ -3,7 +3,9 @@
 #include "DiodeLadderFilter.h"
 #include "Envelope.h"
 #include "Lfo.h"
+#include "MoogLadderFilter.h"
 #include "Oscillator.h"
+#include "StateVariableFilter.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +13,7 @@
 namespace tew
 {
 
-// One note. Osc -> Drive gain -> diode ladder -> Nasty mix -> amp env -> tanh.
+// One note. Osc -> Drive gain -> filter (diode / Moog / SVF) -> Nasty mix -> amp env -> tanh.
 // The same decay envelope opens the filter. Accent bumps level, cutoff, and resonance.
 struct Voice
 {
@@ -20,7 +22,9 @@ struct Voice
         sampleRate = sr;
         osc.prepare (sr);
         env.prepare (sr);
-        filter.prepare (sr);
+        diode.prepare (sr);
+        moog.prepare (sr);
+        svf.prepare (sr);
         // ~10 ms so the header fader does not zipper.
         gainSlew = 1.f / std::max (1.f, 0.01f * (float) sr);
     }
@@ -41,13 +45,22 @@ struct Voice
     }
 
     void setFilter (float cutoffHz, float resonanceAmount, float driveAmount,
-                    float envModAmount, float nastyAmount)
+                    float envModAmount, float nastyAmount, int type = 0)
     {
         cutoff = cutoffHz;
         resonance = std::clamp (resonanceAmount, 0.f, 1.f);
         drive = std::clamp (driveAmount, 0.f, 1.f);
         envMod = std::clamp (envModAmount, 0.f, 1.f);
         nasty = std::clamp (nastyAmount, 0.f, 1.f);
+        type = std::clamp (type, 0, 2);
+        if (type != filterType)
+        {
+            // Clear the old tank so a type switch does not click.
+            diode.reset();
+            moog.reset();
+            svf.reset();
+            filterType = type;
+        }
     }
 
     // value is the 14-bit MIDI pitch wheel. ±2 semitones, centre 8192.
@@ -147,10 +160,22 @@ struct Voice
             // envMod 1 = four octaves of cutoff sweep. Accent still adds extra lift.
             const float octaves = envAmt * 4.f + (accented ? 2.f * accentAmount : 0.f);
             const float fc = cutoffNow * std::pow (2.f, e * octaves);
-            filter.set (fc, resNow);
-
             float s = osc.process() * inGain;
-            s = filter.process (s);
+            if (filterType == 1)
+            {
+                moog.set (fc, resNow);
+                s = moog.process (s);
+            }
+            else if (filterType == 2)
+            {
+                svf.set (fc, resNow);
+                s = svf.process (s);
+            }
+            else
+            {
+                diode.set (fc, resNow);
+                s = diode.process (s);
+            }
             // nasty 0 = filter output unchanged. nasty 1 = tanh(s * 5) on the squelch peak.
             s += nastyAmt * (std::tanh (s * (1.f + nastyAmt * 4.f)) - s);
             s *= e * accentGain * gainNow;
@@ -166,7 +191,10 @@ private:
 
     Oscillator osc;
     Envelope env;
-    DiodeLadderFilter filter;
+    DiodeLadderFilter diode;
+    MoogLadderFilter moog;
+    StateVariableFilter svf;
+    int filterType = 0;
     double sampleRate = 44100.0;
     float currentMidi = 36.f;
     float targetMidi = 36.f;

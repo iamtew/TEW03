@@ -411,7 +411,8 @@ void TEW03AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
                       raw (ParamID::resonance),
                       raw (ParamID::drive),
                       raw (ParamID::envMod),
-                      raw (ParamID::nasty));
+                      raw (ParamID::nasty),
+                      juce::roundToInt (raw (ParamID::filterType)));
 
     const int numSamples = buffer.getNumSamples();
     if (numSamples <= 0)

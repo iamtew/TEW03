@@ -71,6 +71,10 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
                                                         "Cutoff", hz, 800.f, cutoffAttrs));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::resonance, 1 },
                                                         "Resonance", unit, 0.3f, pct (unit)));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::filterType, 1 },
+                                                         "Filter Type",
+                                                         StringArray { "Diode", "Moog", "SVF" },
+                                                         0));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::decay, 1 },
                                                         "Decay", decayR, 0.25f, pct (decayR)));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::envMod, 1 },

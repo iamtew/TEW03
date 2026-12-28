@@ -1,6 +1,9 @@
 #include "dsp/Compressor.h"
+#include "dsp/DiodeLadderFilter.h"
 #include "dsp/Envelope.h"
 #include "dsp/EqBiquad.h"
+#include "dsp/MoogLadderFilter.h"
+#include "dsp/StateVariableFilter.h"
 #include "dsp/Lfo.h"
 #include "dsp/Sequencer.h"
 #include "parameters/FactoryPatches.h"
@@ -478,6 +481,30 @@ int main()
         for (int i = 0; i < (int) (0.012f * 44100.f); ++i)
             last = env.process();
         assert (last < 0.01f);
+    }
+
+    {
+        tew::DiodeLadderFilter diode;
+        tew::MoogLadderFilter moog;
+        tew::StateVariableFilter svf;
+        diode.prepare (44100.0);
+        moog.prepare (44100.0);
+        svf.prepare (44100.0);
+        diode.set (800.f, 0.3f);
+        moog.set (800.f, 0.3f);
+        svf.set (800.f, 0.3f);
+        float d = 0.f, m = 0.f, s = 0.f;
+        for (int i = 0; i < 64; ++i)
+        {
+            const float x = (i == 0) ? 1.f : 0.f;
+            d = diode.process (x);
+            m = moog.process (x);
+            s = svf.process (x);
+        }
+        assert (std::isfinite (d) && std::isfinite (m) && std::isfinite (s));
+        diode.reset();
+        diode.set (800.f, 0.3f);
+        assert (diode.process (0.f) == 0.f);
     }
 
     {
