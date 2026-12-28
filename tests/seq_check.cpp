@@ -511,6 +511,23 @@ int main()
         diode.reset();
         diode.set (800.f, 0.3f);
         assert (diode.process (0.f) == 0.f);
+
+        diode.set (1200.f, 1.f);
+        moog.set (1200.f, 1.f);
+        svf.set (1200.f, 1.f);
+        float peakD = 0.f, peakM = 0.f, peakS = 0.f;
+        for (int i = 0; i < 4096; ++i)
+        {
+            const float x = (i & 32) ? 0.8f : -0.8f;
+            const float yd = diode.process (x);
+            const float ym = moog.process (x);
+            const float ys = svf.process (x);
+            assert (std::isfinite (yd) && std::isfinite (ym) && std::isfinite (ys));
+            peakD = std::max (peakD, std::abs (yd));
+            peakM = std::max (peakM, std::abs (ym));
+            peakS = std::max (peakS, std::abs (ys));
+        }
+        assert (peakD < 20.f && peakM < 20.f && peakS < 20.f);
     }
 
     {
