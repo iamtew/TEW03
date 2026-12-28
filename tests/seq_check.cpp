@@ -463,6 +463,12 @@ int main()
         int v1[tew::fxCount];
         assert (tew::parseFxOrderV1 ("3,1", v1) == 2);
         assert (v1[0] == 0 && v1[1] == 1);
+        int full[tew::fxCount];
+        assert (tew::parseFxOrderV1 ("0,1,2,3,4,5,6,7,8", full) == 5);
+        assert (full[0] == 1 && full[1] == 2 && full[2] == 0 && full[3] == 3 && full[4] == 4);
+        int late[tew::fxCount];
+        assert (tew::parseFxOrderV1 ("0,6,7,8,5,4,3,2,1", late) == 5);
+        assert (late[0] == 4 && late[1] == 3 && late[2] == 0 && late[3] == 2 && late[4] == 1);
     }
 
     {
