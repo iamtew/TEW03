@@ -123,14 +123,17 @@ private:
             case 1: return juce::jlimit (-1.f, 1.f, x);
             case 2:
             {
-                while (x > 1.f || x < -1.f)
+                if (! std::isfinite (x))
+                    return 0.f;
+                // Hotter drive can fold many times. Cap so Inf/NaN cannot hang the audio thread.
+                for (int n = 0; n < 32 && (x > 1.f || x < -1.f); ++n)
                 {
                     if (x > 1.f)
                         x = 2.f - x;
                     if (x < -1.f)
                         x = -2.f - x;
                 }
-                return x;
+                return juce::jlimit (-1.f, 1.f, x);
             }
             case 3: return std::abs (std::tanh (x));
             case 4:
