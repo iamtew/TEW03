@@ -869,8 +869,9 @@ private:
             void paintDist (juce::Graphics& g, juce::Rectangle<float> r)
             {
                 const int kind = juce::roundToInt (fx.load (ParamID::fxDstType));
-                const float drive = 1.f + fx.load (ParamID::fxDstDrive) * 12.f;
-                const float bias = fx.load (ParamID::fxDstBias) * 0.5f;
+                const float d = juce::jlimit (0.f, 1.f, fx.load (ParamID::fxDstDrive));
+                const float drive = 1.f + d * 10.f + d * d * 22.f;
+                const float bias = fx.load (ParamID::fxDstBias) * 0.9f;
                 juce::Path p;
                 const int n = juce::jmax (2, (int) r.getWidth());
                 for (int i = 0; i < n; ++i)
@@ -892,6 +893,11 @@ private:
                     }
                     else if (kind == 3)
                         y = std::abs (std::tanh (v));
+                    else if (kind == 4)
+                    {
+                        y = v >= 0.f ? std::tanh (v) : std::tanh (v * 1.7f);
+                        y = std::tanh (y * 1.35f + 0.15f * y * y);
+                    }
                     else
                         y = std::tanh (v);
                     const juce::Point<float> pt (r.getX() + x01 * r.getWidth(),

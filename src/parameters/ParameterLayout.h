@@ -177,7 +177,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     addUnit (ParamID::fxDstMix, "Dist Mix", 0.5f);
     layout.add (std::make_unique<AudioParameterChoice> (
         ParameterID { ParamID::fxDstType, 1 }, "Dist Type",
-        StringArray { "Soft", "Hard", "Fold", "Rectify" }, 0));
+        StringArray { "Soft", "Hard", "Fold", "Rectify", "Diode" }, 0));
     addUnit (ParamID::fxDstTone, "Dist Tone", 0.7f);
     layout.add (std::make_unique<AudioParameterFloat> (
         ParameterID { ParamID::fxDstBias, 1 }, "Dist Bias",

@@ -33,6 +33,7 @@ struct FxChain
         cmpHpZ[0] = cmpHpZ[1] = 0.f;
         dlyHpZ[0] = dlyHpZ[1] = 0.f;
         dstLpZ[0] = dstLpZ[1] = 0.f;
+        dstHpZ[0] = dstHpZ[1] = 0.f;
         prepared = true;
     }
 
@@ -131,8 +132,21 @@ private:
                 return x;
             }
             case 3: return std::abs (std::tanh (x));
+            case 4:
+            {
+                // Asymmetric diode: harder negative half, then a second tanh.
+                float y = x >= 0.f ? std::tanh (x) : std::tanh (x * 1.7f);
+                return std::tanh (y * 1.35f + 0.15f * y * y);
+            }
             default: return std::tanh (x);
         }
+    }
+
+    static float distDrive (float d)
+    {
+        d = juce::jlimit (0.f, 1.f, d);
+        // Top of the knob hits harder than the old 1+12d curve.
+        return 1.f + d * 10.f + d * d * 22.f;
     }
 
     void processOne (int type, juce::AudioBuffer<float>& buffer, float bpm,
@@ -216,21 +230,25 @@ private:
 
     void processDist (juce::AudioBuffer<float>& buffer, juce::AudioProcessorValueTreeState& apvts)
     {
-        const float drive = 1.f + p (apvts, ParamID::fxDstDrive) * 12.f;
+        const float drive = distDrive (p (apvts, ParamID::fxDstDrive));
         const float mix = p (apvts, ParamID::fxDstMix);
         const int kind = juce::roundToInt (p (apvts, ParamID::fxDstType));
-        const float bias = p (apvts, ParamID::fxDstBias) * 0.5f;
+        const float bias = p (apvts, ParamID::fxDstBias) * 0.9f;
         const float toneHz = 400.f + p (apvts, ParamID::fxDstTone) * 11600.f;
         const float a = onePoleCoeff (toneHz, sr);
+        const float hpA = onePoleCoeff (140.f, sr);
         const int n = buffer.getNumSamples();
         const int chs = buffer.getNumChannels();
         for (int i = 0; i < n; ++i)
         {
             for (int ch = 0; ch < chs; ++ch)
             {
+                const int z = juce::jmin (ch, 1);
                 const float dry = buffer.getSample (ch, i);
                 float wet = shapeDist ((dry + bias) * drive, kind);
-                wet = lp1 (wet, dstLpZ[ch], a);
+                // Bass stays on the dry path; mids/highs take the dirt.
+                wet = hp1 (wet, dstHpZ[z], hpA);
+                wet = lp1 (wet, dstLpZ[z], a);
                 buffer.setSample (ch, i, dry + mix * (wet - dry));
             }
         }
@@ -365,6 +383,7 @@ private:
     float cmpHpZ[2] {};
     float dlyHpZ[2] {};
     float dstLpZ[2] {};
+    float dstHpZ[2] {};
     std::atomic<float> grDb { 0.f };
 };
 
