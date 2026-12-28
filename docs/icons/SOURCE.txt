@@ -1,2 +1,3 @@
 Tabler Line SVGs from Streamline (set slug tabler-line).
+Guide smiles are Tabler outline SVGs from https://tabler.io/icons (mood-crazy-happy, mood-smile, mood-smile-beam, mood-happy).
 Sprite compiled to docs/icons.svg. Originals in docs/icons/_src/.
