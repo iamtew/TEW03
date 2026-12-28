@@ -19,6 +19,12 @@ projucer:
 resave:
     {{PROJUCER}} --resave {{PROJECT}}
 
+# serve docs at http://localhost:8000
+# python3 on this tree. If the machine only has python, run:
+# python -m http.server 8000 --directory docs
+docs:
+    python3 -m http.server 8000 --directory docs
+
 # assets/logo.png is the Affinity export. Source of truth. Never write that file.
 # Derived: docs/logo.png (320, linear Lanczos EWA), Builds/.../icon.ico, then wipe .res so the next build relinks it.
 # `just resave` does not refresh icon.ico when the PNG changes.
